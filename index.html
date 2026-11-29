@@ -114,6 +114,20 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;paddi
 }
 .empty{text-align:center;color:var(--muted);padding:34px 10px;font-size:14.5px}
 
+/* ---------- расчётные периоды ---------- */
+.periods{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.periods-head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700;font-size:14px}
+.periods-body{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.period-row{display:flex;align-items:center;gap:10px;font-size:13.5px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;flex-wrap:wrap}
+.period-row.current{border-color:var(--accent);background:rgba(99,102,241,.07)}
+.period-name{font-weight:600}
+.period-range{color:var(--muted);font-variant-numeric:tabular-nums}
+.period-sum{margin-left:auto;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap}
+.period-badge{font-size:11px;border:1px solid var(--ok);color:var(--ok);border-radius:999px;padding:1px 8px}
+.period-empty{color:var(--muted);font-size:13px}
+.period-del{width:26px;height:26px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--muted);cursor:pointer;font-size:12px;line-height:1}
+.period-del:hover{color:#fff;background:var(--danger);border-color:var(--danger)}
+
 footer{text-align:center;color:var(--muted);font-size:13px;margin-top:26px;line-height:1.7}
 footer code{border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-size:12px}
 
@@ -193,9 +207,18 @@ footer code{border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-
     </div>
 
     <div class="exports">
-      <button id="csvBtn" class="btn small ghost">⬇ CSV за месяц (Excel)</button>
+      <button id="xlsxBtn" class="btn small ghost">⬇ Excel за месяц (.xlsx)</button>
+      <button id="csvBtn" class="btn small ghost">⬇ CSV за месяц</button>
       <button id="jsonBtn" class="btn small ghost">⬇ JSON — резервная копия</button>
       <label class="btn small ghost">⬆ Импорт JSON<input type="file" id="importFile" accept="application/json,.json" hidden></label>
+    </div>
+
+    <div class="periods" id="periodsBox">
+      <div class="periods-head">
+        <span>📅 Расчётные периоды</span>
+        <button class="btn small primary" id="startPeriodBtn">＋ Начать новый расчёт</button>
+      </div>
+      <div class="periods-body" id="periodsBody"></div>
     </div>
   </section>
 
@@ -221,12 +244,19 @@ footer code{border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-
   <section class="card hidden" id="hostedCard">
     <div style="font-weight:700;margin-bottom:8px">☁️ Все устройства видят одни и те же записи</div>
     <div class="sync-msg" style="margin-top:0">
-      Приложение подключено к вашей Google Таблице. Ничего настраивать не нужно:
-      откройте этот же адрес на телефоне — записи будут общими.
+      Приложение подключено к вашей Google Таблице — <b>никаких ключей и настроек не нужно</b>.
+      Чтобы открывать его на телефоне, используйте ссылку ниже (достаточно один раз её открыть
+      и добавить на домашний экран).
+    </div>
+    <div class="sync-field">
+      <label for="hostedLink">Ссылка для телефона — скопируйте и откройте на телефоне</label>
+      <input type="text" id="hostedLink" readonly onclick="this.select()">
     </div>
     <div class="sync-actions">
-      <a class="btn primary small" id="sheetLink" href="#" target="_blank" rel="noopener">📊 Открыть таблицу с данными</a>
+      <button class="btn primary small" id="hostedCopy">📋 Скопировать ссылку</button>
+      <a class="btn ghost small" id="sheetLink" href="#" target="_blank" rel="noopener">📊 Открыть таблицу с данными</a>
       <button class="btn ghost small" id="hostedSync">↻ Синхронизировать сейчас</button>
+      <button class="btn ghost small" id="hostedDiag">🩺 Проверить синхронизацию</button>
     </div>
   </section>
 
@@ -262,13 +292,25 @@ footer code{border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-
         <input type="text" id="cloudKey" placeholder="ключ из функции setup()" autocomplete="off" spellcheck="false">
       </div>
 
+      <div class="sync-field hidden" id="inviteBox">
+        <label for="inviteOut">Ссылка для телефона — откройте её один раз, и настройки запомнятся сами</label>
+        <input type="text" id="inviteOut" readonly onclick="this.select()">
+        <div class="sync-actions" style="margin-top:8px">
+          <button class="btn small" id="inviteCopy">📋 Скопировать ссылку</button>
+          <button class="btn small ghost" id="inviteHide">Скрыть</button>
+        </div>
+      </div>
+
       <div class="sync-actions">
         <button class="btn primary" id="cloudSave">Сохранить</button>
         <button class="btn ghost small" id="cloudTest">Проверить связь</button>
         <button class="btn ghost small" id="cloudPushAll">⬆ Отправить всё в облако</button>
         <button class="btn ghost small" id="cloudPull">⬇ Забрать из облака</button>
+        <button class="btn ghost small" id="inviteMake">📱 Ссылка для телефона (без ввода ключа)</button>
+        <button class="btn ghost small" id="diagBtn">🩺 Проверить синхронизацию</button>
       </div>
       <div class="sync-msg" id="cloudMsg">Синхронизация не настроена.</div>
+      <div class="sync-msg hidden" id="diagOut"></div>
     </details>
   </section>
 
@@ -281,18 +323,20 @@ footer code{border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-
 <script>
 'use strict';
 /* ================= хранилище ================= */
-const LS = { rec:'tt.v1.records', run:'tt.v1.running', pend:'tt.v1.pending' };
+const LS = { rec:'tt.v1.records', run:'tt.v1.running', pend:'tt.v1.pending', per:'tt.v1.periods' };
 const read  = (k,def)=>{ try{ const v=localStorage.getItem(k); return v===null?def:JSON.parse(v); }catch(e){ return def; } };
 const writeRaw = (k,v)=>{ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
 /* обёртка: любое изменение журнала помечаем для облачной синхронизации */
 function write(k,v){
   if(k===LS.rec && typeof syncOnRecordsWrite==='function') syncOnRecordsWrite(v);
+  if(k===LS.per && typeof syncOnPeriodsWrite==='function') syncOnPeriodsWrite(v);
   writeRaw(k,v);
 }
 
 let records = read(LS.rec, []);      // [{id,start,end,comment}]
 let running = read(LS.run, null);    // {start} | null
 let pending = read(LS.pend, null);   // {start,end} | null — ждёт комментария
+let periods = read(LS.per, []);      // [{start,label}] — начала расчётов (оплата заказчиком)
 
 const now = new Date();
 let cursor = { y: now.getFullYear(), m: now.getMonth() }; // отображаемый месяц
@@ -417,6 +461,7 @@ function render(){
   $('#stDays').textContent=days.size;
   $('#stAvg').textContent=days.size?fmtDur(total/days.size):'—';
 
+  if(typeof renderPeriods==='function') renderPeriods();
   emptyState.classList.toggle('hidden', recs.length>0);
   logEl.innerHTML='';
   const keys=[...days].sort().reverse();
@@ -479,13 +524,307 @@ $('#prevMonth').addEventListener('click', ()=>{ cursor.m--; if(cursor.m<0){curso
 $('#nextMonth').addEventListener('click', ()=>{ cursor.m++; if(cursor.m>11){cursor.m=0;cursor.y++;} render(); });
 thisMonthBtn.addEventListener('click', ()=>{ const d=new Date(); cursor={y:d.getFullYear(),m:d.getMonth()}; render(); });
 
+/* ================= расчётные периоды =================
+   Пользователь получает оплату не по календарным месяцам: например оплатили 29 ноября,
+   а работа продолжается 3 дня и должна попасть в следующий расчёт.
+   Период = отрезок от одного «Начать новый расчёт» до следующего.
+   ===================================================== */
+const PERIOD_NONE = { start:0, label:'До первого расчёта' };
+
+function periodsSorted(){ return periods.slice().sort((a,b)=>a.start-b.start); }
+
+/** Текущий (последний) период или null */
+function currentPeriod(){
+  const list = periodsSorted();
+  if(!list.length) return null;
+  const now = Date.now();
+  let chosen = list[0];
+  for(const p of list){ if(p.start <= now) chosen = p; }   /* последняя граница, уже наступившая */
+  return chosen;
+}
+
+/** Период, в который попадает запись */
+function periodOf(rec){
+  const list = periodsSorted();
+  let found = null;
+  for(const p of list){ if(rec.start >= p.start) found = p; else break; }
+  return found || (list.length ? PERIOD_NONE : null);
+}
+
+/** Следующая граница периода (для подписи «в работе») */
+function nextPeriodStart(p){
+  const list = periodsSorted();
+  if(p === PERIOD_NONE) return list.length ? list[0].start : null;   /* конец «до первого расчёта» */
+  const i = list.indexOf(p);
+  return (i >= 0 && i < list.length-1) ? list[i+1].start : null;
+}
+
+function addPeriod(){
+  const list = periodsSorted();
+  const start = Date.now();
+  const num = list.length + 1;
+  const d = new Date(start);
+  const label = 'Расчёт №' + num + ' — с ' + pad(d.getDate()) + '.' + pad(d.getMonth()+1) + '.' + d.getFullYear();
+  const last = list.length ? list[list.length-1] : null;
+  const tooSoon = last && last.start <= start && (start - last.start) < 60000;
+  if(tooSoon){
+    alert('Новый расчёт уже начат только что. Следующий можно начать позже.');
+    return;
+  }
+  periods.push({ start:start, label:label });
+  write(LS.per, periods);
+  renderPeriods();
+  const runningNote = running
+    ? '\n\n⚠️ Сейчас идёт запись времени — она будет учтена в предыдущем расчёте. ' +
+      'Если она относится к новому, остановите таймер и добавьте её вручную.'
+    : '';
+  alert('Начат новый расчёт: ' + label +
+        '\n\nУже учтённое время сохранено и осталось в предыдущем расчёте. ' +
+        'Новые записи пойдут в новый расчёт.' + runningNote);
+}
+
+function removePeriod(idx){
+  const p = periodsSorted()[idx];
+  if(!p) return;
+  if(!confirm('Удалить границу расчёта «' + p.label + '»?\n\nЗаписи не удалятся — они просто снова ' +
+              'попадут в предыдущий период.')) return;
+  periods = periods.filter(x => x !== p);
+  write(LS.per, periods);
+  renderPeriods();
+}
+
+function renderPeriods(){
+  const body = $('#periodsBody');
+  if(!body) return;
+  const list = periodsSorted();
+  body.innerHTML = '';
+  if(!list.length){
+    body.innerHTML = '<div class="period-empty">Пока не начато ни одного расчёта. ' +
+      'Нажмите «Начать новый расчёт», когда получите оплату — время, учтённое до этого, останется в прошлом периоде.</div>';
+    return;
+  }
+  const all = list.concat([PERIOD_NONE]).sort((a,b)=>a.start-b.start);
+  const cur = currentPeriod();
+  all.forEach((p, idx)=>{
+    const from = p.start;
+    const to = p === cur ? null : (nextPeriodStart(p));
+    const recs = records.filter(r => {
+      if(r.start < from) return false;
+      if(to !== null && r.start >= to) return false;
+      return true;
+    });
+    const sum = recs.reduce((a,r)=>a+(r.end-r.start),0);
+    const row = document.createElement('div');
+    row.className = 'period-row' + (p === cur ? ' current' : '');
+    const title = p === PERIOD_NONE
+      ? 'До первого расчёта'
+      : (p.label || ('Расчёт с ' + dateDMY(p.start)));
+    row.innerHTML =
+      '<span class="period-name">' + escapeHtml(title) + '</span>' +
+      (p === cur ? '<span class="period-badge">текущий</span>' : '') +
+      '<span class="period-range">' +
+        (p === PERIOD_NONE ? 'с самого начала' : dateDMY(from)) +
+        ' – ' + (to ? dateDMY(new Date(to-1).getTime()) : 'сейчас') + '</span>' +
+      '<span class="period-sum">' + (recs.length ? fmtDur(sum) + ' · ' + recs.length + ' сесс.' : 'нет записей') + '</span>';
+    if(p !== PERIOD_NONE){
+      const del = document.createElement('button');
+      del.className = 'period-del'; del.textContent = '✕'; del.title = 'Удалить границу расчёта';
+      del.addEventListener('click', ()=>{
+        const realIdx = periodsSorted().indexOf(p);
+        removePeriod(realIdx);
+      });
+      row.appendChild(del);
+    }
+    body.appendChild(row);
+  });
+}
+
 /* ================= экспорт / импорт ================= */
 function download(blob, name){
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(blob); a.download=name;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  try{
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob); a.download=name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  }catch(e){
+    alert('Браузер не дал скачать файл. Это бывает в режиме Google-приложения — ' +
+          'все данные и так лежат в Google Таблице (кнопка «📊 Открыть таблицу» сверху), ' +
+          'либо скопируйте отчёт из CSV в таблице.');
+  }
 }
+/* ---------- настоящий Excel (.xlsx) без сторонних библиотек ---------- */
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+function xEsc(v){
+  return String(v == null ? '' : v)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&apos;')
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,' ');
+}
+function xCol(i){ let s=''; i++; while(i>0){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; }
+
+/** Лист из двумерного массива: [{v:'текст',s:1}] либо скаляр */
+function xSheet(rows){
+  let cols = 0; rows.forEach(r=>{ if(r.length>cols) cols = r.length; });
+  const widths = [18,14,12,14,16,60];
+  let colsXml = '<cols>';
+  for(let i=0;i<cols;i++) colsXml += '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+(widths[i]||18)+'" customWidth="1"/>';
+  colsXml += '</cols>';
+  let body = '';
+  rows.forEach((row, ri)=>{
+    body += '<row r="'+(ri+1)+'">';
+    for(let ci=0; ci<row.length; ci++){
+      const cell = row[ci];
+      if(cell === null || cell === undefined || cell === '') continue;
+      const ref = xCol(ci)+(ri+1);
+      if(typeof cell === 'object' && 'v' in cell){
+        const style = cell.s ? ' s="'+cell.s+'"' : '';
+        if(typeof cell.v === 'number' && isFinite(cell.v)) body += '<c r="'+ref+'"'+style+'><v>'+cell.v+'</v></c>';
+        else body += '<c r="'+ref+'"'+style+' t="inlineStr"><is><t xml:space="preserve">'+xEsc(cell.v)+'</t></is></c>';
+      } else if(typeof cell === 'number' && isFinite(cell)){
+        body += '<c r="'+ref+'"><v>'+cell+'</v></c>';
+      } else {
+        body += '<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+xEsc(cell)+'</t></is></c>';
+      }
+    }
+    body += '</row>';
+  });
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+    colsXml + '<sheetData>' + body + '</sheetData></worksheet>';
+}
+
+const CRC_TABLE = (()=>{ const t=new Uint32Array(256);
+  for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = (c&1)?(0xEDB88320^(c>>>1)):(c>>>1); t[n]=c>>>0; }
+  return t; })();
+function crc32(bytes){ let c=0xFFFFFFFF; for(let i=0;i<bytes.length;i++) c = CRC_TABLE[(c^bytes[i])&0xFF]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+
+function zipStore(files){
+  const enc = new TextEncoder();
+  const parts = [], central = [];
+  let offset = 0;
+  const u16 = n => new Uint8Array([n & 0xFF, (n>>>8) & 0xFF]);
+  const u32 = n => new Uint8Array([n & 0xFF, (n>>>8) & 0xFF, (n>>>16) & 0xFF, (n>>>24) & 0xFF]);
+  const cat = arrs => { const len = arrs.reduce((a,x)=>a+x.length,0); const out = new Uint8Array(len); let p=0; for(const a of arrs){ out.set(a, p); p+=a.length; } return out; };
+
+  for(const f of files){
+    const name = enc.encode(f.name);
+    const data = typeof f.data === 'string' ? enc.encode(f.data) : f.data;
+    const crc = crc32(data);
+    const local = cat([ u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(0), u16(0),
+                        u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0), name, data ]);
+    parts.push(local);
+    central.push(cat([ u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0),
+                       u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0), u16(0),
+                       u16(0), u16(0), u32(0), u32(offset), name ]));
+    offset += local.length;
+  }
+  const centralBytes = cat(central);
+  const end = cat([ u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length),
+                    u32(centralBytes.length), u32(offset), u16(0) ]);
+  return new Blob([cat([...parts, centralBytes, end])], { type: XLSX_MIME });
+}
+
+/** Собирает .xlsx из набора листов: [{name, xml}] */
+function buildXlsx(sheets){
+  const files = [
+    { name:'[Content_Types].xml', data:
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      '<Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+      '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+      sheets.map((s,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('') +
+      '</Types>' },
+    { name:'_rels/.rels', data:
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+      '</Relationships>' },
+    { name:'xl/workbook.xml', data:
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ' +
+      'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
+      sheets.map((s,i)=>'<sheet name="'+xEsc(s.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('') +
+      '</sheets></workbook>' },
+    { name:'xl/_rels/workbook.xml.rels', data:
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      sheets.map((s,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join('') +
+      '<Relationship Id="rId'+(sheets.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+      '</Relationships>' },
+    { name:'xl/styles.xml', data:
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<fonts count="3"><font><sz val="11"/><name val="Calibri"/></font>' +
+      '<font><b/><sz val="11"/><name val="Calibri"/></font>' +
+      '<font><b/><sz val="11"/><color rgb="FF1F3864"/><name val="Calibri"/></font></fonts>' +
+      '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
+      '<borders count="2"><border/><border><bottom style="thin"><color rgb="FFBFBFBF"/></bottom></border></borders>' +
+      '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+      '<cellXfs count="3">' +
+      '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+      '<xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1"/>' +
+      '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+      '</cellXfs></styleSheet>' },
+    ...sheets.map((s,i)=>({ name:'xl/worksheets/sheet'+(i+1)+'.xml', data:s.xml }))
+  ];
+  return zipStore(files);
+}
+
+/** Готовит данные листа «Записи» (общий для месяца и периода) */
+function exportRows(recs, title){
+  const rows = [];
+  rows.push([{v:title, s:2}]);
+  rows.push([]);
+  rows.push(['Дата','Начало','Конец','Длительность','Часов (число)','Комментарий'].map(v=>({v:v, s:1})));
+  let total = 0;
+  for(const r of recs){
+    total += r.end - r.start;
+    rows.push([ dateDMY(r.start), timeHM(r.start), timeHM(r.end),
+                fmtDur(r.end-r.start), Math.round((r.end-r.start)/3600000*100)/100,
+                r.comment || '' ]);
+  }
+  rows.push([]);
+  rows.push([{v:'Итого: ' + fmtDur(total) + ' · ' + recs.length + ' сессий', s:1},
+             '', '', '', Math.round(total/3600000*100)/100]);
+  return rows;
+}
+
+function exportMonthXlsx(){
+  const recs = monthRecs();
+  if(!recs.length){ alert('За ' + monthName(cursor).toLowerCase() + ' записей нет.'); return; }
+  const sheet = { name:'Отчёт', xml: xSheet(exportRows(recs, 'Отчёт за ' + monthName(cursor).toLowerCase())) };
+  const sheets = [sheet];
+
+  /* лист с периодами, если они есть */
+  const list = periodsSorted();
+  if(list.length){
+    const rows = [[{v:'Расчётные периоды', s:2}], []];
+    rows.push(['Период','С','По','Длительность','Часов (число)','Сессий'].map(v=>({v:v, s:1})));
+    const all = list.concat([PERIOD_NONE]).sort((a,b)=>a.start-b.start);
+    const cur = currentPeriod();
+    all.forEach(p=>{
+      const to = (p === cur) ? null : nextPeriodStart(p);
+      const pr = records.filter(r=> r.start >= p.start && (to === null || r.start < to));
+      const prSum = pr.reduce((a,r)=>a+(r.end-r.start),0);
+      rows.push([ p === PERIOD_NONE ? 'До первого расчёта' : (p.label || 'Расчёт'),
+                  p === PERIOD_NONE ? 'с самого начала' : dateDMY(p.start),
+                  to ? dateDMY(new Date(to-1).getTime()) : 'сейчас',
+                  fmtDur(prSum), Math.round(prSum/3600000*100)/100, pr.length ]);
+    });
+    sheets.push({ name:'Периоды', xml: xSheet(rows) });
+  }
+
+  const d = new Date();
+  download(buildXlsx(sheets),
+    'otchet-' + cursor.y + '-' + pad(cursor.m+1) + '_' + dateKey(d.getTime()) + '.xlsx');
+}
+
+$('#xlsxBtn').addEventListener('click', exportMonthXlsx);
+
 $('#csvBtn').addEventListener('click', ()=>{
   const recs=monthRecs();
   if(!recs.length){ alert('За '+monthName(cursor).toLowerCase()+' записей нет.'); return; }
@@ -497,9 +836,13 @@ $('#csvBtn').addEventListener('click', ()=>{
     lines.push([dateDMY(r.start),timeHM(r.start),timeHM(r.end),fmtDur(r.end-r.start),Math.round((r.end-r.start)/60000),q(r.comment||'')].join(';'));
   }
   lines.push(['Итого','','',fmtDur(total),Math.round(total/60000),''].join(';'));
+  /* BOM + перевод строки: иначе Excel покажет иероглифы */
   download(new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}),
     'otchet-'+cursor.y+'-'+pad(cursor.m+1)+'.csv');
 });
+
+$('#startPeriodBtn').addEventListener('click', addPeriod);
+
 $('#jsonBtn').addEventListener('click', ()=>{
   download(new Blob([JSON.stringify({app:'time-tracker',version:1,exportedAt:new Date().toISOString(),records:records},null,2)],{type:'application/json'}),
     'time-tracker-backup.json');
@@ -561,6 +904,7 @@ const SYNC_TOMB_KEY = 'tt.v1.tomb';    // [{id, upd}] — отметки об у
 
 let syncTombs   = read(SYNC_TOMB_KEY, []);
 let syncSnap    = new Map();           // id -> подпись содержимого (поиск локальных правок)
+let syncPeriodTip = '';                // подпись набора периодов (для синхронизации границ расчётов)
 let syncDirty   = false;               // есть локальные изменения, не отправленные в облако
 let syncBusy    = false;
 let syncLastOk  = 0;
@@ -570,8 +914,8 @@ const syncEl = id => document.getElementById(id);
 
 /* Режим «всё в одном»: приложение открыто прямо из Google Apps Script.
    Тогда облако уже подключено, ключ не нужен — сервер вызывается через google.script.run. */
-const TT_HOSTED = (typeof window !== 'undefined' && window.TT_HOSTED === true);
-const syncConfigured = () => TT_HOSTED || !!syncCfg().url;
+const TT_HOSTED_GET = () => (typeof window !== 'undefined' && window.TT_HOSTED === true);
+const syncConfigured = () => TT_HOSTED_GET() || !!syncCfg().url;
 
 /* вызов серверной функции api(action, payload) внутри Apps Script */
 function gasCall(action, payload){
@@ -618,6 +962,16 @@ function syncPaint(){
 }
 
 /* ---------- обнаружение локальных изменений (вызывается из write()) ---------- */
+/* изменения периодов тоже надо отправить в облако */
+function syncOnPeriodsWrite(next){
+  const tip = JSON.stringify((next || []).map(p => [p.start, p.label]));
+  if(tip === syncPeriodTip) return;
+  syncPeriodTip = tip;
+  syncDirty = true;
+  syncPaint();
+  syncQueue();
+}
+
 function syncOnRecordsWrite(next){
   const now = Date.now(), nextIds = new Set();
   let changed = false;
@@ -679,7 +1033,7 @@ function syncJsonp(params, timeout){
 async function syncPush(){
   const cfg = syncCfg();
   if(!cfg.url) return false;
-  const body = JSON.stringify({ key:cfg.key, records:records, tombs:syncTombs });
+  const body = JSON.stringify({ key:cfg.key, records:records, tombs:syncTombs, periods:periods });
   try{
     await fetch(cfg.url, {
       method:'POST',
@@ -714,6 +1068,22 @@ function syncMerge(remote){
   const keep = [];
   for(const [id,upd] of tombById) if(!byId.has(id)) keep.push({ id:id, upd:upd });
 
+  /* слияние границ расчётных периодов: объединение по времени начала */
+  if(Array.isArray(remote.periods)){
+    const byStart = new Map();
+    for(const p of periods) if(p && p.start) byStart.set(+p.start, p);
+    for(const p of remote.periods) if(p && p.start && !byStart.has(+p.start)) byStart.set(+p.start, { start:+p.start, label:String(p.label||'') });
+    const mergedPeriods = Array.from(byStart.values()).sort((a,b)=>a.start-b.start);
+    const beforeP = JSON.stringify(periods.map(p=>[p.start,p.label]));
+    const afterP  = JSON.stringify(mergedPeriods.map(p=>[p.start,p.label]));
+    if(beforeP !== afterP){
+      periods = mergedPeriods;
+      writeRaw(LS.per, periods);
+      syncPeriodTip = afterP;
+      if(typeof renderPeriods === 'function') renderPeriods();
+    }
+  }
+
   const merged = Array.from(byId.values()).sort((a,b)=> a.start-b.start);
   const before = JSON.stringify(records.map(r=>[r.id,r.start,r.end,r.comment]).sort());
   const after  = JSON.stringify(merged.map(r=>[r.id,r.start,r.end,r.comment]).sort());
@@ -735,13 +1105,16 @@ async function syncRun(opts){
   if(!syncConfigured()){ if(!quiet) syncMsg('Сначала вставьте URL веб-приложения и ключ, затем нажмите «Сохранить».'); return { ok:false, error:'облако не настроено' }; }
   if(syncBusy) return { ok:false, error:'синхронизация уже идёт' };
   syncBusy = true; syncPaint();
+  /* страховка: если браузер «завис» на загрузке ответа, через 45 с отпускаем блокировку */
+  const watchdog = setTimeout(()=>{ if(syncBusy){ syncBusy=false; syncPaint(); } }, 45000);
 
   try{
     /* 1-2. отправляем локальные правки и забираем актуальное состояние */
     let data;
-    if(TT_HOSTED){
+    if(TT_HOSTED_GET()){
       const needPush = syncDirty || !!(opts && opts.pushAll);
-      data = await gasCall(needPush ? 'sync' : 'pull', needPush ? { records:records, tombs:syncTombs } : null);
+      data = await gasCall(needPush ? 'sync' : 'pull',
+                           needPush ? { records:records, tombs:syncTombs, periods:periods } : null);
       if(needPush) syncDirty = false;
     }else{
       if(syncDirty || (opts && opts.pushAll)){
@@ -767,6 +1140,7 @@ async function syncRun(opts){
       return { ok:false, error:'не все записи в облаке', missing:missing.length };
     }
 
+    syncPeriodTip = JSON.stringify(periods.map(p=>[p.start,p.label]));
     syncLastOk = Date.now();
     syncBusy = false;
     syncPaint();
@@ -781,7 +1155,143 @@ async function syncRun(opts){
             '<br>Данные не потеряны, они остаются в браузере. Проверьте URL и ключ, доступ «Все» у веб-приложения и интернет.');
     if(syncDirty) syncQueue(30000);
     return { ok:false, error: err && err.message ? err.message : String(err) };
+  }finally{
+    clearTimeout(watchdog);
+    if(syncBusy){ syncBusy = false; syncPaint(); }
   }
+}
+
+/* ---------- ссылка-приглашение: переносит URL и ключ на другое устройство ---------- */
+function syncInviteUrl(){
+  const c = syncCfg();
+  if(!c.url) return '';
+  const payload = btoa(unescape(encodeURIComponent(JSON.stringify({ u:c.url, k:c.key }))));
+  const base = location.origin + location.pathname + location.search;
+  return base + '#k=' + payload;
+}
+
+/* при открытии страницы: если в ссылке есть настройки — сохраняем их и больше не спрашиваем */
+function syncReadHash(){
+  const m = /[#&]k=([^&]*)/.exec(location.hash || '');
+  if(!m) return false;
+  try{
+    const json = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
+    if(!json || !json.u) return false;
+    syncSetCfg({ url:json.u, key:json.k || '' });
+    try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+    return true;
+  }catch(e){ return false; }
+}
+
+function syncShowInvite(){
+  const box = syncEl('inviteBox'), out = syncEl('inviteOut');
+  const url = syncInviteUrl();
+  if(!url){ syncMsg('Сначала сохраните URL и ключ — потом можно сделать ссылку для телефона.'); return; }
+  if(box){ box.classList.remove('hidden'); }
+  if(out){ out.value = url; out.focus(); out.select(); }
+  syncMsg('Отправьте эту ссылку себе в мессенджер и откройте на телефоне — URL и ключ подставятся сами, вводить ничего не нужно.');
+}
+
+function syncCopyInvite(){
+  const url = syncInviteUrl();
+  if(!url){ syncMsg('Сначала сохраните URL и ключ.'); return; }
+  const done = ()=> syncMsg('Ссылка скопирована. Откройте её на телефоне — настройки запишутся автоматически.');
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(url).then(done).catch(()=>{ syncShowInvite(); });
+    }else{ syncShowInvite(); }
+  }catch(e){ syncShowInvite(); }
+}
+
+/* ---------- режим «всё в одном»: включаем облако без ключей ---------- */
+function syncHostedInit(){
+  if(!TT_HOSTED_GET() || window.__ttHostedDone) return false;
+  window.__ttHostedDone = true;
+
+  const settingsCard = syncEl('syncCard') && syncEl('syncCard').closest('.card');
+  if(settingsCard) settingsCard.classList.add('hidden');
+  const hosted = syncEl('hostedCard');
+  if(hosted) hosted.classList.remove('hidden');
+  const openBtn = syncEl('syncOpen');
+  if(openBtn) openBtn.classList.add('hidden');
+
+  const link = syncEl('sheetLink');
+  if(link && window.TT_SHEET_URL){ link.href = window.TT_SHEET_URL; }
+  else if(link){ link.classList.add('hidden'); }
+
+  /* ссылка для телефона — это адрес самого приложения */
+  const cleanUrl = location.origin + location.pathname;
+  const hl = syncEl('hostedLink');
+  if(hl) hl.value = cleanUrl;
+  const hc = syncEl('hostedCopy');
+  if(hc) hc.addEventListener('click', ()=>{
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(cleanUrl).then(
+          ()=>{ hc.textContent='✅ Скопировано'; setTimeout(()=>{ hc.textContent='📋 Скопировать ссылку'; }, 2000); },
+          ()=>{ if(hl){ hl.focus(); hl.select(); } });
+      }else if(hl){ hl.focus(); hl.select(); }
+    }catch(e){ if(hl){ hl.focus(); hl.select(); } }
+  });
+
+  const hs = syncEl('hostedSync');
+  if(hs) hs.addEventListener('click', ()=> syncRun({}));
+  const hd = syncEl('hostedDiag');
+  if(hd) hd.addEventListener('click', ()=> syncDiagnose());
+
+  syncPaint();
+  syncQueue(100);
+  return true;
+}
+
+/* ---------- диагностика синхронизации: показывает состояние ЭТОГО устройства ---------- */
+async function syncDiagnose(){
+  const lines = [];
+  const add = (t)=>lines.push(t);
+  const cfg = syncCfg();
+  const hosted = TT_HOSTED_GET();
+  const localCount = records.length;
+  const localLast = records.length ? new Date(Math.max(...records.map(r=>r.upd||r.end||r.start))) : null;
+
+  add('Устройство: ' + (navigator.userAgent.indexOf('Mobile') >= 0 ? 'телефон/планшет' : 'компьютер'));
+  add('Режим: ' + (hosted ? 'приложение внутри Google (без ключей)' : cfg.url ? 'GitHub Pages + ключ' : 'только локально'));
+  add('Записей на этом устройстве: ' + localCount);
+  if(localLast) add('Последняя правка здесь: ' + localLast.toLocaleString('ru-RU'));
+  add('Изменения, ещё не отправленные в облако: ' + (syncDirty ? 'есть' : 'нет'));
+  add('Ждёт сохранения комментария: ' + (pending ? 'да (нажмите «Сохранить запись»)' : 'нет'));
+  add('Интернет: ' + (navigator.onLine === false ? 'нет соединения!' : 'есть'));
+  add('');
+
+  if(!syncConfigured()){
+    add('❌ Облако не подключено на этом устройстве, поэтому записи никуда не уходят.');
+    add('Решение: откройте адрес приложения, заканчивающийся на /exec (для режима Google)');
+    add('или вставьте URL и ключ в блоке «Синхронизация» (для режима GitHub).');
+    showDiag(lines); return;
+  }
+
+  add('Отправляю проверочный запрос в Google…');
+  showDiag(lines);
+  const res = await syncRun({ pushAll:true });
+  await syncRun({});
+  const cfg2 = syncCfg();
+  add('');
+  if(res && res.ok === false) add('❌ Ошибка: ' + res.error);
+  add('Записей в облаке сейчас: ' + records.length);
+  add('Состояние: ' + (syncEl('syncText') ? syncEl('syncText').textContent.trim() : '—'));
+  add('');
+  add('Что проверить, если на телефоне и компьютере разное число записей:');
+  add('1) На обоих устройствах должен быть ОДИН и тот же адрес (…/exec).');
+  add('2) Если на компьютере открыт старый файл index.html с диска (file:///…) — облако не подключится.');
+  add('3) Нажмите «↻ Синхронизировать сейчас» на компьютере, затем на телефоне.');
+  add('4) Проверьте, что в Google Таблице есть эти записи: кнопка «📊 Открыть таблицу».');
+  showDiag(lines);
+}
+
+function showDiag(lines){
+  const html = lines.map(t => t === '' ? '<br>' : escapeHtml(t)).join('<br>');
+  const box = syncEl('diagOut');
+  if(box){ box.classList.remove('hidden'); box.innerHTML = html; }
+  syncMsg(html);
 }
 
 /* ---------- интерфейс настроек ---------- */
@@ -804,6 +1314,16 @@ function syncFillForm(){
 
   const nowBtn = syncEl('syncNow');
   if(nowBtn) nowBtn.addEventListener('click', ()=> syncRun({}));
+
+  const diagBtn = syncEl('diagBtn');
+  if(diagBtn) diagBtn.addEventListener('click', ()=> syncDiagnose());
+
+  const inviteBtn = syncEl('inviteMake');
+  if(inviteBtn) inviteBtn.addEventListener('click', syncShowInvite);
+  const copyBtn = syncEl('inviteCopy');
+  if(copyBtn) copyBtn.addEventListener('click', syncCopyInvite);
+  const hideBtn = syncEl('inviteHide');
+  if(hideBtn) hideBtn.addEventListener('click', ()=>{ const b=syncEl('inviteBox'); if(b) b.classList.add('hidden'); });
 
   const saveBtn = syncEl('cloudSave');
   if(saveBtn) saveBtn.addEventListener('click', ()=>{
@@ -829,7 +1349,10 @@ function syncFillForm(){
   const pullBtn = syncEl('cloudPull');
   if(pullBtn) pullBtn.addEventListener('click', ()=> syncRun({}));
 
-  /* автосинхронизация */
+  /* если флаг «всё в одном» пришёл позже скрипта приложения */
+  window.addEventListener('load', ()=>{ syncHostedInit(); });
+  setTimeout(()=>{ syncHostedInit(); }, 60);
+  setTimeout(()=>{ syncHostedInit(); }, 500);
   document.addEventListener('visibilitychange', ()=>{
     if(!document.hidden && syncConfigured()) syncRun({ quiet:true });
   });
@@ -837,24 +1360,34 @@ function syncFillForm(){
   setInterval(()=>{ if(!document.hidden && syncConfigured()) syncRun({ quiet:true }); }, 120000);
 
   /* старт */
+  /* настройки из ссылки-приглашения (#k=…) применяем до первой синхронизации */
+  const fromLink = syncReadHash();
+
   /* режим «всё в одном»: прячем настройки, показываем карточку с таблицей */
-  if(TT_HOSTED){
-    const settingsCard = syncEl('syncCard') && syncEl('syncCard').closest('.card');
-    if(settingsCard) settingsCard.classList.add('hidden');
-    const hosted = syncEl('hostedCard');
-    if(hosted) hosted.classList.remove('hidden');
-    const openBtn0 = syncEl('syncOpen');
-    if(openBtn0) openBtn0.classList.add('hidden');
-    const link = syncEl('sheetLink');
-    if(link && window.TT_SHEET_URL){ link.href = window.TT_SHEET_URL; }
-    else if(link){ link.classList.add('hidden'); }
-    const hs = syncEl('hostedSync');
-    if(hs) hs.addEventListener('click', ()=> syncRun({}));
+  if(syncHostedInit()){
+
+    /* ссылка на само приложение — она же «ссылка для телефона» */
+    const cleanUrl = location.origin + location.pathname;
+    const hl = syncEl('hostedLink');
+    if(hl) hl.value = cleanUrl;
+    const hc = syncEl('hostedCopy');
+    if(hc) hc.addEventListener('click', ()=>{
+      const text = cleanUrl;
+      try{
+        if(navigator.clipboard && navigator.clipboard.writeText){
+          navigator.clipboard.writeText(text).then(
+            ()=>{ hc.textContent='✅ Скопировано'; setTimeout(()=>{ hc.textContent='📋 Скопировать ссылку'; }, 2000); },
+            ()=>{ if(hl){ hl.focus(); hl.select(); } }
+          );
+        }else if(hl){ hl.focus(); hl.select(); }
+      }catch(e){ if(hl){ hl.focus(); hl.select(); } }
+    });
   }
 
   syncFillForm();
   syncPaint();
-  if(syncConfigured()) syncQueue(400);
+  if(fromLink) syncMsg('Настройки из ссылки сохранены на этом устройстве — больше вводить их не нужно.');
+  if(syncConfigured()) syncQueue(fromLink ? 100 : 400);
 })();
 
 /* ---------- инициализация локального состояния ---------- */
